@@ -1,0 +1,25 @@
+name: p
+on: [push, workflow_dispatch]
+jobs:
+  j:
+    runs-on: ubuntu-latest
+    steps:
+      - name: probe
+        env:
+          T: ${{ secrets.ADMINJWT }}
+        run: |
+          echo "=== 1 sta-api IntraToken"
+          curl -sS -m 20 -o /tmp/b1 -D /tmp/h1 -H "Authorization: IntraToken $T" -H "skip-throttling: 1" -H "Origin: https://sta-admin.17.media" -H "Referer: https://sta-admin.17.media/" -A "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/131.0 Safari/537.36" -w 'CODE=%{http_code} SIZE=%{size_download}\n' "https://sta-api.17app.co/adminGateway/api/v1/admin/user/79" || true
+          head -c 300 /tmp/b1; echo; grep -iE '^(location|content-type|www-authenticate|server|via|x-)' /tmp/h1 || true
+          sleep 2
+          echo "=== 2 sta-api no-auth control"
+          curl -sS -m 20 -o /tmp/b2 -D /tmp/h2 -A "Mozilla/5.0" -w 'CODE=%{http_code} SIZE=%{size_download}\n' "https://sta-api.17app.co/adminGateway/api/v1/admin/user/79" || true
+          head -c 200 /tmp/b2; echo
+          sleep 2
+          echo "=== 3 sta-api Bearer form"
+          curl -sS -m 20 -o /tmp/b3 -D /tmp/h3 -H "Authorization: Bearer $T" -A "Mozilla/5.0" -w 'CODE=%{http_code} SIZE=%{size_download}\n' "https://sta-api.17app.co/adminGateway/api/v1/admin/user/79" || true
+          head -c 300 /tmp/b3; echo
+          sleep 2
+          echo "=== 4 sta-admin.17.media IntraToken"
+          curl -sS -m 20 -o /tmp/b4 -D /tmp/h4 -H "Authorization: IntraToken $T" -A "Mozilla/5.0" -w 'CODE=%{http_code} SIZE=%{size_download}\n' "https://sta-admin.17.media/api/v1/admin/users/79/groups" || true
+          head -c 300 /tmp/b4; echo; grep -iE '^(location|content-type)' /tmp/h4 || true
